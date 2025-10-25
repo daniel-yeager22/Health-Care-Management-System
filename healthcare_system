@@ -1,0 +1,221 @@
+# healthcare_management_system_gui.py
+"""
+Healthcare Management System (GUI Version using Tkinter)
+Implements Singly Linked List for Patient Management
+Supports Add, Search, Delete, and Display.
+"""
+
+import tkinter as tk
+from tkinter import messagebox, ttk
+
+# ----------------------------
+# Node and Linked List Classes
+# ----------------------------
+class PatientNode:
+    def __init__(self, patient_id, name, age, disease):
+        self.patient_id = patient_id
+        self.name = name
+        self.age = age
+        self.disease = disease
+        self.next = None
+
+
+class PatientLinkedList:
+    def __init__(self):
+        self.head = None
+
+    def add_patient(self, patient_id, name, age, disease):
+        new_patient = PatientNode(patient_id, name, age, disease)
+        if not self.head:
+            self.head = new_patient
+        else:
+            current = self.head
+            while current.next:
+                current = current.next
+            current.next = new_patient
+        return True
+
+    def search_by_id(self, patient_id):
+        current = self.head
+        while current:
+            if current.patient_id == patient_id:
+                return current
+            current = current.next
+        return None
+
+    def search_by_name(self, name):
+        current = self.head
+        results = []
+        while current:
+            if current.name.lower() == name.lower():
+                results.append(current)
+            current = current.next
+        return results
+
+    def delete_patient(self, patient_id):
+        current = self.head
+        prev = None
+        while current:
+            if current.patient_id == patient_id:
+                if prev:
+                    prev.next = current.next
+                else:
+                    self.head = current.next
+                return True
+            prev = current
+            current = current.next
+        return False
+
+    def get_all_patients(self):
+        patients = []
+        current = self.head
+        while current:
+            patients.append((current.patient_id, current.name, current.age, current.disease))
+            current = current.next
+        return patients
+
+
+# ----------------------------
+# GUI Application
+# ----------------------------
+class HealthcareApp:
+    def __init__(self, root):
+        self.root = root
+        self.root.title("🏥 Healthcare Management System")
+        self.root.geometry("700x500")
+        self.root.configure(bg="#e9f5ff")
+
+        self.patients = PatientLinkedList()
+
+        # Title Label
+        tk.Label(
+            root, text="Healthcare Management System",
+            font=("Arial", 18, "bold"), bg="#0077b6", fg="white",
+            pady=10
+        ).pack(fill="x")
+
+        # Input Frame
+        frame_input = tk.Frame(root, bg="#e9f5ff")
+        frame_input.pack(pady=10)
+
+        tk.Label(frame_input, text="Patient ID:", bg="#e9f5ff").grid(row=0, column=0, padx=5, pady=5)
+        self.entry_id = tk.Entry(frame_input)
+        self.entry_id.grid(row=0, column=1, padx=5, pady=5)
+
+        tk.Label(frame_input, text="Name:", bg="#e9f5ff").grid(row=1, column=0, padx=5, pady=5)
+        self.entry_name = tk.Entry(frame_input)
+        self.entry_name.grid(row=1, column=1, padx=5, pady=5)
+
+        tk.Label(frame_input, text="Age:", bg="#e9f5ff").grid(row=2, column=0, padx=5, pady=5)
+        self.entry_age = tk.Entry(frame_input)
+        self.entry_age.grid(row=2, column=1, padx=5, pady=5)
+
+        tk.Label(frame_input, text="Disease:", bg="#e9f5ff").grid(row=3, column=0, padx=5, pady=5)
+        self.entry_disease = tk.Entry(frame_input)
+        self.entry_disease.grid(row=3, column=1, padx=5, pady=5)
+
+        # Button Frame
+        frame_btn = tk.Frame(root, bg="#e9f5ff")
+        frame_btn.pack(pady=10)
+
+        tk.Button(frame_btn, text="Add Patient", command=self.add_patient, bg="#0077b6", fg="white", width=15).grid(row=0, column=0, padx=5, pady=5)
+        tk.Button(frame_btn, text="Display All", command=self.display_all, bg="#0077b6", fg="white", width=15).grid(row=0, column=1, padx=5, pady=5)
+        tk.Button(frame_btn, text="Search by ID", command=self.search_by_id, bg="#0077b6", fg="white", width=15).grid(row=0, column=2, padx=5, pady=5)
+        tk.Button(frame_btn, text="Search by Name", command=self.search_by_name, bg="#0077b6", fg="white", width=15).grid(row=0, column=3, padx=5, pady=5)
+        tk.Button(frame_btn, text="Delete Patient", command=self.delete_patient, bg="#d62828", fg="white", width=15).grid(row=0, column=4, padx=5, pady=5)
+
+        # Treeview for Display
+        self.tree = ttk.Treeview(root, columns=("ID", "Name", "Age", "Disease"), show="headings", height=10)
+        self.tree.pack(pady=10, fill="x")
+
+        for col in ("ID", "Name", "Age", "Disease"):
+            self.tree.heading(col, text=col)
+            self.tree.column(col, width=120, anchor="center")
+
+    # ------------------- Functions -------------------
+    def add_patient(self):
+        pid = self.entry_id.get().strip()
+        name = self.entry_name.get().strip()
+        age = self.entry_age.get().strip()
+        disease = self.entry_disease.get().strip()
+
+        if not pid or not name or not age or not disease:
+            messagebox.showwarning("Input Error", "Please fill in all fields.")
+            return
+
+        if self.patients.search_by_id(pid):
+            messagebox.showwarning("Duplicate ID", f"Patient ID '{pid}' already exists.")
+            return
+
+        self.patients.add_patient(pid, name, age, disease)
+        messagebox.showinfo("Success", f"Patient '{name}' added successfully!")
+        self.clear_entries()
+        self.display_all()
+
+    def display_all(self):
+        for row in self.tree.get_children():
+            self.tree.delete(row)
+
+        all_patients = self.patients.get_all_patients()
+        if not all_patients:
+            messagebox.showinfo("No Data", "No patients in the system.")
+            return
+
+        for patient in all_patients:
+            self.tree.insert("", "end", values=patient)
+
+    def search_by_id(self):
+        pid = self.entry_id.get().strip()
+        if not pid:
+            messagebox.showwarning("Input Error", "Please enter a Patient ID to search.")
+            return
+
+        patient = self.patients.search_by_id(pid)
+        if patient:
+            messagebox.showinfo(
+                "Patient Found",
+                f"Patient ID: {patient.patient_id}\nName: {patient.name}\nAge: {patient.age}\nDisease: {patient.disease}"
+            )
+        else:
+            messagebox.showwarning("Not Found", f"No patient found with ID '{pid}'.")
+
+    def search_by_name(self):
+        name = self.entry_name.get().strip()
+        if not name:
+            messagebox.showwarning("Input Error", "Please enter a Patient Name to search.")
+            return
+
+        results = self.patients.search_by_name(name)
+        if results:
+            msg = "\n".join([f"{p.patient_id} - {p.name}, Age: {p.age}, Disease: {p.disease}" for p in results])
+            messagebox.showinfo("Patient(s) Found", msg)
+        else:
+            messagebox.showwarning("Not Found", f"No patient named '{name}' found.")
+
+    def delete_patient(self):
+        pid = self.entry_id.get().strip()
+        if not pid:
+            messagebox.showwarning("Input Error", "Please enter Patient ID to delete.")
+            return
+
+        deleted = self.patients.delete_patient(pid)
+        if deleted:
+            messagebox.showinfo("Deleted", f"Patient ID '{pid}' deleted successfully.")
+            self.display_all()
+        else:
+            messagebox.showwarning("Not Found", f"No patient found with ID '{pid}'.")
+
+    def clear_entries(self):
+        self.entry_id.delete(0, tk.END)
+        self.entry_name.delete(0, tk.END)
+        self.entry_age.delete(0, tk.END)
+        self.entry_disease.delete(0, tk.END)
+
+
+# ----------------------------
+# Run Application
+# ----------------------------
+if __name__ == "__main__":
+    root = tk.Tk()
+    app = HealthcareApp(root)
+    root.mainloop()
